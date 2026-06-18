@@ -28,7 +28,8 @@ export const invoicesRoutes: FastifyPluginAsync = async (server) => {
     params.push(q.limit);
 
     const result = await pool.query(
-      `SELECT id, tenant_id, customer_id, subscription_id, total_minor, currency, status, created_at
+      `SELECT id, tenant_id, customer_id, subscription_id,
+              subtotal_minor, tax_minor, total_minor, currency, status, created_at
        FROM invoices
        WHERE ${conditions.join(" AND ")}
        ORDER BY created_at DESC
@@ -42,7 +43,8 @@ export const invoicesRoutes: FastifyPluginAsync = async (server) => {
     const tenant = getTenant(req);
     const pool = getPool();
     const result = await pool.query(
-      `SELECT id, tenant_id, customer_id, subscription_id, total_minor, currency, status, created_at
+      `SELECT id, tenant_id, customer_id, subscription_id,
+              subtotal_minor, tax_minor, total_minor, currency, status, created_at
        FROM invoices
        WHERE id = $1 AND tenant_id = $2`,
       [req.params.id, tenant.tenantId]

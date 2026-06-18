@@ -14,7 +14,42 @@ const BatchInput = z.object({
   events: z.array(UsageEventInput).min(1).max(500),
 });
 
+const RollupsQuery = z.object({
+  customer_id: z.string().uuid().optional(),
+  metric: z.string().min(1).max(64).optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+});
+
 export const usageRoutes: FastifyPluginAsync = async (server) => {
+  // Daily usage aggregates produced by the usage-aggregator service.
+  server.get("/rollups", async (req) => {
+    const tenant = getTenant(req);
+    const q = RollupsQuery.parse(req.query);
+    const pool = getPool();
+
+    const conditions: string[] = ["tenant_id = $1"];
+    const params: unknown[] = [tenant.tenantId];
+    if (q.customer_id) {
+      params.push(q.customer_id);
+      conditions.push(`customer_id = $${params.length}`);
+    }
+    if (q.metric) {
+      params.push(q.metric);
+      conditions.push(`metric = $${params.length}`);
+    }
+    params.push(q.limit);
+
+    const result = await pool.query(
+      `SELECT customer_id, metric, day, total_quantity, updated_at
+       FROM daily_usage_rollups
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY day DESC, metric ASC
+       LIMIT $${params.length}`,
+      params
+    );
+    return { data: result.rows };
+  });
+
   server.post("/", async (req, reply) => {
     const tenant = getTenant(req);
     const body = parseBody(req.body);

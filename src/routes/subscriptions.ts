@@ -54,6 +54,7 @@ export const subscriptionsRoutes: FastifyPluginAsync = async (server) => {
   });
 
   server.get("/:id", async (req, reply) => {
+    const tenant = getTenant(req);
     const { id } = GetParams.parse(req.params);
     const pool = getPool();
 
@@ -61,8 +62,8 @@ export const subscriptionsRoutes: FastifyPluginAsync = async (server) => {
       `SELECT id, tenant_id, customer_id, plan_id, current_period_start,
               current_period_end, status
        FROM subscriptions
-       WHERE id = $1`,
-      [id]
+       WHERE id = $1 AND tenant_id = $2`,
+      [id, tenant.tenantId]
     );
 
     if (result.rows.length === 0) {

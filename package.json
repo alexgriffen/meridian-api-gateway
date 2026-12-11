@@ -16,7 +16,7 @@
     "@meridian/db": "workspace:*",
     "@meridian/otel": "workspace:*",
     "@meridian/shared-types": "workspace:*",
-    "fastify": "^4.28.0",
+    "fastify": "^5.12.8",
     "fastify-plugin": "^4.5.1",
     "jose": "^5.6.0",
     "pino": "^9.3.0",

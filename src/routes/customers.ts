@@ -39,6 +39,7 @@ export const customersRoutes: FastifyPluginAsync = async (server) => {
 
   // Lookup by external id — used by support tooling to deep-link from Zendesk.
   server.get<{ Querystring: { external_id?: string } }>("/by-external-id", async (req, reply) => {
+    const tenant = getTenant(req);
     const externalId = req.query.external_id;
     if (!externalId) return reply.code(400).send({ error: "external_id required" });
 
@@ -46,8 +47,8 @@ export const customersRoutes: FastifyPluginAsync = async (server) => {
     const result = await pool.query(
       `SELECT id, tenant_id, email, name, external_id, created_at
        FROM customers
-       WHERE external_id = $1`,
-      [externalId]
+       WHERE external_id = $1 AND tenant_id = $2`,
+      [externalId, tenant.tenantId]
     );
     if (result.rows.length === 0) return reply.code(404).send({ error: "not found" });
     return result.rows[0];
